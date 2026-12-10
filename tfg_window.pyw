@@ -1,5 +1,5 @@
-# Finestra de l'aplicatiu: enganxar la geometria, triar el dissolvent i prémer Calcular.
-# Els càlculs són els de tfg_predict.py; aquí només hi ha la finestra.
+# Application window: paste the geometry, choose the solvent and press Calculate.
+# All calculations live in tfg_predict.py; this file is only the window.
 
 from pathlib import Path
 import ctypes
@@ -13,13 +13,13 @@ import tfg_predict as app
 Folder = Path(__file__).resolve().parent
 Model = app.LoadModel()
 Solvents = sorted(Model['Solvents'], key=str.lower)
-# «solvent=nom» a les línies #; accepta parèntesis dins del nom, no el que tanca SCRF=(...)
+# 'solvent=name' on the # lines; allows parentheses inside the name, not the one closing SCRF=(...)
 SolventInText = r'(?i)(solvent\s*=\s*)((?:[^\s,()]|\([^\s,()]*\))+)'
-TextSolvent = None  # el dissolvent que hi ha ara escrit al text
+TextSolvent = None  # the solvent currently written in the text
 
 
 def ShowError(text):
-    messagebox.showerror("Error", str(text).split(" La llista sencera")[0])
+    messagebox.showerror("Error", str(text).split(" Full list")[0])
 
 
 def FilterSolvents(event):
@@ -28,12 +28,12 @@ def FilterSolvents(event):
 
 
 def TextToList(event=None):
-    # el text mana la llista: si canvia el dissolvent escrit, la llista el mostra
+    # text drives the list: when the written solvent changes, the list shows it
     global TextSolvent
-    GeometryBox.edit_modified(False)  # així tkinter torna a avisar del pròxim canvi
+    GeometryBox.edit_modified(False)  # so tkinter reports the next change again
     Names = {found[1].lower() for found in re.findall(SolventInText, GeometryBox.get('1.0', 'end'))}
     if len(Names) > 1:
-        Name = "(diversos)"
+        Name = "(several)"
     else:
         Name = next(iter(Names), None)
     if Name != TextSolvent:
@@ -43,7 +43,7 @@ def TextToList(event=None):
 
 
 def ListToText(event=None):
-    # la llista mana el text: el dissolvent triat s'escriu a totes les línies #
+    # list drives the text: the chosen solvent is written on every # line
     global TextSolvent
     solvent = SolventBox.get().strip()
     if TextSolvent is None or not solvent or solvent.lower() == TextSolvent:
@@ -56,14 +56,14 @@ def ListToText(event=None):
 
 def OpenFile():
     FileName = filedialog.askopenfilename(
-        title="Obrir geometria",
-        filetypes=[("Geometries", "*.gjf *.com *.xyz *.x *.txt"), ("Tots els fitxers", "*.*")])
+        title="Open geometry",
+        filetypes=[("Geometries", "*.gjf *.com *.xyz *.x *.txt"), ("All files", "*.*")])
     if not FileName:
         return
     try:
         text = Path(FileName).read_text(encoding='utf-8-sig')
     except (OSError, UnicodeDecodeError) as error:
-        ShowError(f"No puc llegir el fitxer: {error}")
+        ShowError(f"Cannot read the file: {error}")
         return
     GeometryBox.delete('1.0', 'end')
     GeometryBox.insert('1.0', text)
@@ -73,37 +73,37 @@ def OpenFile():
 
 def ReadWindow():
     TextToList()
-    ListToText()  # per si s'ha escrit a la llista sense prémer-hi cap opció
+    ListToText()  # in case something was typed in the list without picking an option
     text = GeometryBox.get('1.0', 'end').strip()
     if not text:
-        raise SystemExit("Enganxa la geometria o obre un fitxer")
+        raise SystemExit("Paste a geometry or open a file")
     if any(line.lstrip().startswith('#') for line in text.splitlines()):
-        return app.ReadText(text, "entrada")
+        return app.ReadText(text, "input")
 
-    # si no, són només les coordenades d'una molècula, i el dissolvent és el de la llista
+    # otherwise these are just the coordinates of one molecule, and the list gives the solvent
     solvent = SolventBox.get().strip()
     if not solvent:
-        raise SystemExit("Tria un dissolvent")
+        raise SystemExit("Choose a solvent")
     lines = text.splitlines()
     if len(lines[0].split()) == 1 and lines[0].strip().isdigit():
         lines = lines[2:]
     Charge = "0 1"
     if lines and len(lines[0].split()) == 2 and all(p.lstrip('-').isdigit() for p in lines[0].split()):
         Charge = lines.pop(0)
-    Name = NameBox.get().strip() or "molècula"
+    Name = NameBox.get().strip() or "molecule"
     Job = f"# solvent={solvent}\n\n{Name}\n\n{Charge}\n" + "\n".join(lines).strip()
-    return app.ReadText(Job, "entrada")
+    return app.ReadText(Job, "input")
 
 
 def Calculate():
     ResultBox.delete('1.0', 'end')
     try:
         Molecules = ReadWindow()
-        app.CheckMolecules(Molecules, Model, "entrada")
+        app.CheckMolecules(Molecules, Model, "input")
         window.config(cursor='watch')
         window.update_idletasks()
         Text = app.Report(Molecules, Model, ShowAtoms.get())
-    except SystemExit as error:  # els errors de tfg_predict.py arriben així
+    except SystemExit as error:  # errors from tfg_predict.py arrive this way
         ShowError(error)
         return
     finally:
@@ -114,11 +114,11 @@ def Calculate():
 def SaveResults():
     Text = ResultBox.get('1.0', 'end').strip()
     if not Text:
-        ShowError("Encara no hi ha cap resultat")
+        ShowError("There is no result yet")
         return
     FileName = filedialog.asksaveasfilename(
-        title="Desar els resultats", defaultextension=".out",
-        filetypes=[("Resultats", "*.out"), ("Text", "*.txt")])
+        title="Save results", defaultextension=".out",
+        filetypes=[("Results", "*.out"), ("Text", "*.txt")])
     if FileName:
         Path(FileName).write_text(Text + '\n', encoding='utf-8')
 
@@ -137,15 +137,15 @@ def TextArea(parent, height):
     return frame, box
 
 
-# ---- La finestra ----
+# ---- The window ----
 
 if sys.platform == 'win32':
-    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('udg.tfg.solvatacio')
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('udg.tfg.solvation')
 window = tk.Tk()
-window.title("Energia de solvatació")
+window.title("Solvation energy")
 main = ttk.Frame(window, padding=10)
 main.pack(fill='both', expand=True)
-# les imatges s'han de guardar en una variable: si no, tkinter les esborra
+# images must be kept in a variable, or tkinter deletes them
 Icon = tk.PhotoImage(file=Folder / "udg_logo.png")
 window.iconphoto(True, Icon)
 Logo = tk.PhotoImage(file=Folder / "udg_logo_72.png")
@@ -155,37 +155,37 @@ header.pack(anchor='w', pady=(0, 10))
 ttk.Label(header, image=Logo).pack(side='left')
 titles = ttk.Frame(header)
 titles.pack(side='left', padx=12)
-ttk.Label(titles, text="Energia de solvatació", font=('Segoe UI', 16, 'bold')).pack(anchor='w')
+ttk.Label(titles, text="Solvation energy", font=('Segoe UI', 16, 'bold')).pack(anchor='w')
 
-ttk.Label(main, text="Geometria: enganxa les línies «símbol x y z», o obre un fitxer").pack(anchor='w')
+ttk.Label(main, text="Geometry: paste the 'symbol x y z' lines, or open a file").pack(anchor='w')
 GeometryFrame, GeometryBox = TextArea(main, 8)
 GeometryFrame.pack(fill='both', expand=True, pady=4)
-ttk.Button(main, text="Obrir fitxer...", command=OpenFile).pack(anchor='w')
-ttk.Label(main, text="Entrada sencera (amb línies #): el nom surt del text. El dissolvent es pot "
-                     "canviar al text o a la llista, que els canvia tots").pack(anchor='w')
+ttk.Button(main, text="Open file...", command=OpenFile).pack(anchor='w')
+ttk.Label(main, text="Full input (with # lines): the name comes from the text. The solvent can be "
+                     "changed in the text or in the list, which changes all of them").pack(anchor='w')
 
-ttk.Label(main, text="2. Opcions").pack(anchor='w', pady=(10, 0))
+ttk.Label(main, text="2. Options").pack(anchor='w', pady=(10, 0))
 options = ttk.Frame(main)
 options.pack(anchor='w', pady=4)
-ttk.Label(options, text="Dissolvent:").pack(side='left')
+ttk.Label(options, text="Solvent:").pack(side='left')
 SolventBox = ttk.Combobox(options, values=Solvents, width=34)
 SolventBox.set("water")
 SolventBox.bind('<KeyRelease>', FilterSolvents)
 SolventBox.bind('<<ComboboxSelected>>', ListToText)
 GeometryBox.bind('<<Modified>>', TextToList)
 SolventBox.pack(side='left', padx=(4, 15))
-ttk.Label(options, text="Nom:").pack(side='left')
+ttk.Label(options, text="Name:").pack(side='left')
 NameBox = ttk.Entry(options, width=24)
 NameBox.pack(side='left', padx=(4, 15))
 ShowAtoms = tk.BooleanVar(value=False)
-ttk.Checkbutton(options, text="Contribucions per àtom", variable=ShowAtoms).pack(side='left')
+ttk.Checkbutton(options, text="Contributions per atom", variable=ShowAtoms).pack(side='left')
 
-ttk.Button(main, text="3. Calcular", command=Calculate).pack(anchor='w', pady=8)
+ttk.Button(main, text="3. Calculate", command=Calculate).pack(anchor='w', pady=8)
 
-ttk.Label(main, text="Resultats").pack(anchor='w')
+ttk.Label(main, text="Results").pack(anchor='w')
 ResultFrame, ResultBox = TextArea(main, 12)
 ResultFrame.pack(fill='both', expand=True, pady=4)
-ttk.Button(main, text="Desar resultats...", command=SaveResults).pack(anchor='w')
+ttk.Button(main, text="Save results...", command=SaveResults).pack(anchor='w')
 
 if __name__ == "__main__":
     window.mainloop()

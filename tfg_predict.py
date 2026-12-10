@@ -1,18 +1,18 @@
-# Prediu l'energia lliure de solvatació amb el model final ja entrenat. No entrena res.
-# Ús: python tfg_predict.py entrada.gjf [altres fitxers] [--atoms]
-#     --atoms     escriu també la contribució de cada àtom
-#     --solvents  llista els dissolvents que el model coneix
-# Per cada fitxer d'entrada escriu els resultats en pantalla i en un fitxer .out al seu costat.
+# Predicts the solvation free energy with the already trained final model. It trains nothing.
+# Usage: python tfg_predict.py input.gjf [more files] [--atoms]
+#     --atoms     also writes the contribution of each atom
+#     --solvents  lists the solvents the model knows
+# For each input file the results go to the screen and to a .out file next to it.
 #
-# Entrada a l'estil de Gaussian, coordenades en ångströms. Diverses molècules se separen amb --Link1--
-#     # solvent=water              (també val # SCRF=(SMD,Solvent=Water))
+# Gaussian-style input, coordinates in ångströms. Several molecules are separated by --Link1--
+#     # solvent=water              (# SCRF=(SMD,Solvent=Water) works too)
 #
-#     nom de la molècula
+#     molecule name
 #
-#     0 1                          (càrrega i multiplicitat)
-#     C   0.000   0.000   0.000    (símbol o número atòmic, x, y, z)
+#     0 1                          (charge and multiplicity)
+#     C   0.000   0.000   0.000    (symbol or atomic number, x, y, z)
 #     ...
-#                                  (línia en blanc al final de la geometria)
+#                                  (blank line after the geometry)
 
 from difflib import get_close_matches
 from pathlib import Path
@@ -31,7 +31,7 @@ Decimals = {'kcal/mol': 3, 'kJ/mol': 3, 'eV': 5, 'hartree': 6}
 CHARGE = r'\s*-?\d+\s+\d+\s*'
 
 
-# ---- Lectura de l'entrada ----
+# ---- Reading the input ----
 
 def ReadAtom(line, where):
     parts = line.split()
@@ -44,7 +44,7 @@ def ReadAtom(line, where):
         if number == 0 or not np.all(np.isfinite(xyz)):
             raise ValueError
     except (ValueError, KeyError, IndexError):
-        raise SystemExit(f"{where}: no és una línia d'àtom (símbol x y z): {line.strip()!r}")
+        raise SystemExit(f"{where}: not an atom line (symbol x y z): {line.strip()!r}")
     return symbol, number, xyz
 
 
@@ -60,7 +60,7 @@ def ReadJob(text, where):
     lines = text.strip().splitlines()
     route = [i for i, line in enumerate(lines) if line.lstrip().startswith('#')]
     if not route:
-        raise SystemExit(f"{where}: falta la línia que comença amb #, amb solvent=nom")
+        raise SystemExit(f"{where}: the line starting with #, with solvent=name, is missing")
     Route = []
     for line in lines[route[0]:]:
         if not line.strip() or re.fullmatch(CHARGE, line):
@@ -68,7 +68,7 @@ def ReadJob(text, where):
         Route.append(line)
     found = re.search(r'solvent\s*=\s*([^\s,]+)', ' '.join(Route), re.IGNORECASE)
     if not found:
-        raise SystemExit(f"{where}: la línia # no diu el dissolvent (solvent=nom)")
+        raise SystemExit(f"{where}: the # line does not give the solvent (solvent=name)")
     solvent = found.group(1)
     while solvent.endswith(')') and solvent.count(')') > solvent.count('('):
         solvent = solvent[:-1]
@@ -78,9 +78,9 @@ def ReadJob(text, where):
         if re.fullmatch(CHARGE, lines[start]):
             break
     else:
-        raise SystemExit(f"{where}: falta la línia de càrrega i multiplicitat, per exemple: 0 1")
+        raise SystemExit(f"{where}: the charge and multiplicity line is missing, for example: 0 1")
     if int(lines[start].split()[0]) != 0:
-        raise SystemExit(f"{where}: el model només s'ha entrenat amb molècules neutres (càrrega 0)")
+        raise SystemExit(f"{where}: the model was only trained on neutral molecules (charge 0)")
     title = ' '.join(line.strip() for line in lines[AfterRoute:start] if line.strip())
 
     symbols, numbers, coords = [], [], []
@@ -94,9 +94,9 @@ def ReadJob(text, where):
         numbers.append(number)
         coords.append(xyz)
     if any(IsAtom(line) for line in lines[end:]):
-        raise SystemExit(f"{where}: hi ha àtoms després d'una línia en blanc; la geometria ha d'anar seguida")
+        raise SystemExit(f"{where}: there are atoms after a blank line; the geometry must be contiguous")
     if not symbols:
-        raise SystemExit(f"{where}: no hi ha cap àtom")
+        raise SystemExit(f"{where}: there are no atoms")
     return {'name': title or where, 'solvent': solvent, 'symbols': symbols,
             'atomic_numbers': numbers, 'XYZ': np.array(coords), 'Natoms': len(symbols),
             'multiplicity': int(lines[start].split()[1])}
@@ -105,15 +105,15 @@ def ReadJob(text, where):
 def ReadText(text, Name):
     blocks = [b for b in re.split(r'(?im)^\s*--link1--\s*$', text) if b.strip()]
     if not blocks:
-        raise SystemExit(f"{Name}: no hi ha res")
-    return [ReadJob(block, f"{Name}, molècula {k}") for k, block in enumerate(blocks, 1)]
+        raise SystemExit(f"{Name}: it is empty")
+    return [ReadJob(block, f"{Name}, molecule {k}") for k, block in enumerate(blocks, 1)]
 
 
 def ReadInput(FileName):
     return ReadText(Path(FileName).read_text(encoding='utf-8-sig'), Path(FileName).name)
 
 
-# ---- Descriptor: les mateixes funcions de tfg_main.py ----
+# ---- Descriptor: the same functions used in training ----
 
 def Distances(molecule):
     XYZ = molecule['XYZ']
@@ -122,7 +122,7 @@ def Distances(molecule):
 
 
 def g(nmax, r, rc):
-    # base radial ortogonal de Kocer et al. (2019)
+    # orthogonal radial basis of Kocer et al. (2019)
     n_values = np.arange(nmax + 1)
     e = n_values**2 * (n_values + 2)**2 / (4 * (n_values + 1)**4 + 1)
     d = np.ones(nmax + 1)
@@ -163,7 +163,7 @@ def DescriptorP(molecule, i, rc, nmax, lmax):
         for m in range(-l, l + 1):
             Y = sph_harm_y(l, m, theta, phi)
             c[:, l, m + lmax] = G @ np.conj(Y)
-    # p_nl = suma sobre m de |c_nlm|^2, invariant per rotació
+    # p_nl = sum over m of |c_nlm|^2, rotationally invariant
     return np.sum(np.abs(c)**2, axis=2).ravel()
 
 
@@ -174,7 +174,7 @@ def GroupMembership(symbols, SpeciesGroups):
 
 
 def DescriptorSpecies(molecule, i, rc, nmax, lmax):
-    # el mateix p_nl, però sumant per separat els veïns de cada grup d'elements
+    # the same p_nl, summing the neighbours of each element group separately
     neighbours, rij, theta, phi = Neighbours(molecule, i, rc)
     Membership = molecule['Membership'][neighbours]
     G = g(nmax, rij, rc)
@@ -187,8 +187,8 @@ def DescriptorSpecies(molecule, i, rc, nmax, lmax):
 
 
 def AtomFeatures(molecule, Model):
-    # una fila per àtom, amb les columnes en el mateix ordre que a l'entrenament:
-    # Z, element (one-hot), Kocer, Kocer per element del veí, dissolvent i is_water
+    # one row per atom, with the columns in the same order as in training:
+    # Z, element (one-hot), Kocer, Kocer by neighbour element, solvent and is_water
     S = Model['Settings']
     N = molecule['Natoms']
     molecule['Distances'] = Distances(molecule)
@@ -207,7 +207,7 @@ def AtomFeatures(molecule, Model):
     return X
 
 
-# ---- La xarxa ----
+# ---- The network ----
 
 activation_functions = {
     'relu': torch.nn.ReLU(),
@@ -228,11 +228,11 @@ class AtomwiseNetwork(torch.nn.Module):
     def forward(self, x):
         for layer in self.layers:
             x = self.activation(layer(x))
-        return self.out(x).squeeze(-1)  # un valor per àtom; la suma és ΔG solv
+        return self.out(x).squeeze(-1)  # one value per atom; their sum is ΔG solv
 
 
 def LoadModel():
-    # pickle executa el que hi ha al fitxer: només s'ha d'obrir un model_final.pkl propi
+    # pickle runs whatever is in the file: only open your own model_final.pkl
     with open(ModelFile, "rb") as f:
         Model = pickle.load(f)
     Model['Networks'] = []
@@ -249,9 +249,9 @@ def FindSolvent(name, Model, where):
     if name.lower() in Known:
         return Known[name.lower()]
     Similar = [Known[s] for s in get_close_matches(name.lower(), list(Known), n=5)]
-    raise SystemExit(f"{where}: dissolvent desconegut: {name!r}. "
-                     + (f"S'hi assemblen: {', '.join(Similar)}. " if Similar else "")
-                     + "La llista sencera: python tfg_predict.py --solvents")
+    raise SystemExit(f"{where}: unknown solvent: {name!r}. "
+                     + (f"Similar names: {', '.join(Similar)}. " if Similar else "")
+                     + "Full list: python tfg_predict.py --solvents")
 
 
 def Predict(molecule, Model):
@@ -263,14 +263,14 @@ def Predict(molecule, Model):
 
 def CheckMolecules(Molecules, Model, Name):
     for k, molecule in enumerate(Molecules, 1):
-        where = f"{Name}, molècula {k}"
+        where = f"{Name}, molecule {k}"
         molecule['solvent'] = FindSolvent(molecule['solvent'], Model, where)
         Closest = Distances(molecule) + 10 * np.eye(molecule['Natoms'])
         if Closest.min() < 0.4:
-            raise SystemExit(f"{where}: hi ha dos àtoms a menys de 0.4 Å; revisa les coordenades")
+            raise SystemExit(f"{where}: two atoms are closer than 0.4 Å; check the coordinates")
 
 
-# ---- Sortida ----
+# ---- Output ----
 
 def Values(kcal):
     return ''.join(f"{kcal * factor:14.{Decimals[unit]}f}" for unit, factor in Units.items())
@@ -278,7 +278,7 @@ def Values(kcal):
 
 def Report(Molecules, Model, ShowAtoms):
     Header = ''.join(f"{unit:>14s}" for unit in Units)
-    Lines = ["ΔG de solvatació predita", f"{'#':>4s}  {'molècula':30s} {'dissolvent':24s} {'àtoms':>5s}{Header}"]
+    Lines = ["Predicted solvation ΔG", f"{'#':>4s}  {'molecule':30s} {'solvent':24s} {'atoms':>5s}{Header}"]
     Details, Warnings = [], []
     for k, molecule in enumerate(Molecules, 1):
         Atoms = Predict(molecule, Model)
@@ -287,17 +287,17 @@ def Report(Molecules, Model, ShowAtoms):
         New = sorted({s for s, z in zip(molecule['symbols'], molecule['atomic_numbers'])
                       if z not in Model['TrainAtomicNumbers']})
         if New:
-            Warnings.append(f"AVÍS, molècula {k}: elements que no eren a l'entrenament ({', '.join(New)}); "
-                            "el resultat no és fiable")
+            Warnings.append(f"WARNING, molecule {k}: elements not seen in training ({', '.join(New)}); "
+                            "the result is not reliable")
         if molecule['multiplicity'] != 1 or sum(molecule['atomic_numbers']) % 2 == 1:
-            Warnings.append(f"AVÍS, molècula {k}: radical o multiplicitat diferent d'1; el model no té en "
-                            "compte l'espín i el resultat no és fiable")
+            Warnings.append(f"WARNING, molecule {k}: radical or multiplicity other than 1; the model ignores "
+                            "spin and the result is not reliable")
         if ShowAtoms:
-            Details += ['', f"Contribucions per àtom, molècula {k}: {molecule['name']}",
-                        f"{'àtom':>6s}  {'':3s}{Header}"]
+            Details += ['', f"Contributions per atom, molecule {k}: {molecule['name']}",
+                        f"{'atom':>6s}  {'':3s}{Header}"]
             Details += [f"{i:6d}  {s:3s}{Values(value)}"
                         for i, (s, value) in enumerate(zip(molecule['symbols'], Atoms), 1)]
-            Details.append(f"{'suma':>6s}  {'':3s}{Values(Atoms.sum())}")
+            Details.append(f"{'sum':>6s}  {'':3s}{Values(Atoms.sum())}")
     return '\n'.join(Lines + Warnings + Details)
 
 
@@ -306,20 +306,20 @@ def Main(Arguments):
     FileNames = [a for a in Arguments if not a.startswith('--')]
     Unknown = [a for a in Options if a not in ('--atoms', '--solvents')]
     if Unknown:
-        raise SystemExit(f"Opció desconeguda: {', '.join(Unknown)}. Les que hi ha: --atoms, --solvents")
+        raise SystemExit(f"Unknown option: {', '.join(Unknown)}. Available: --atoms, --solvents")
     Model = LoadModel()
     if '--solvents' in Options:
         print('\n'.join(sorted(Model['Solvents'])))
         return
     if not FileNames:
-        FileNames = [input("Fitxer d'entrada: ").strip()]
+        FileNames = [input("Input file: ").strip()]
     for FileName in FileNames:
         if not Path(FileName).is_file():
-            raise SystemExit(f"No trobo el fitxer: {FileName}")
+            raise SystemExit(f"File not found: {FileName}")
         if Path(FileName).suffix.lower() == '.out':
-            raise SystemExit(f"{FileName}: l'entrada no pot acabar en .out, perquè la sortida la trepitjaria")
+            raise SystemExit(f"{FileName}: the input cannot end in .out, because the output would overwrite it")
 
-    # primer es llegeixen i es comproven totes les entrades: un error surt abans de calcular res
+    # all inputs are read and checked first: an error shows up before anything is computed
     Jobs = {FileName: ReadInput(FileName) for FileName in FileNames}
     for FileName, Molecules in Jobs.items():
         CheckMolecules(Molecules, Model, Path(FileName).name)

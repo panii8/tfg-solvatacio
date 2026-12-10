@@ -1,27 +1,26 @@
-# Energia de solvatació
+# Solvation energy
 
-Aplicatiu que prediu l'energia lliure de solvatació (ΔG) d'una molècula neutra en
-un dissolvent, amb una xarxa neuronal atomista ja entrenada. No entrena res.
+Application that predicts the solvation free energy (ΔG) of a neutral molecule in
+a solvent, using an already trained atomistic neural network. It trains nothing.
 
+## How it works
 
-## Com funciona
-
-Cada àtom es descriu amb nombres que no canvien en girar o desplaçar la molècula
-(el descriptor de Kocer, Mason i Erturk) i amb les dades del dissolvent. La xarxa
-dona una contribució per àtom, i la suma és la ΔG de solvatació.
+Each atom is described by numbers that do not change when the molecule is rotated
+or moved (the Kocer, Mason and Erturk descriptor) plus the solvent data. The
+network gives one contribution per atom, and their sum is the solvation ΔG.
 
 | | |
 |---|---|
-| Dades | Bases d'Acree, Truhlar i Mobley (6.350 files) |
-| Dissolvents | 116 |
-| Columnes per àtom | 160 |
-| Xarxa | Dues capes ocultes (64 i 32 nodes), ReLU |
-| RMSE de test | 0,437 kcal/mol (en aigua, 1,017) |
+| Data | Acree, Truhlar and Mobley databases (6,350 rows) |
+| Solvents | 116 |
+| Columns per atom | 160 |
+| Network | Two hidden layers (64 and 32 nodes), ReLU |
+| Test RMSE | 0.437 kcal/mol (water: 1.017) |
 
-## Instal·lació
+## Installation
 
-Cal Python 3.10 o més nou. En Windows, en instal·lar-lo marca
-«Add python.exe to PATH».
+Python 3.10 or newer is required. On Windows, tick "Add python.exe to PATH" when
+installing it.
 
 ```
 git clone https://github.com/panii8/tfg-solvatacio.git
@@ -29,46 +28,46 @@ cd tfg-solvatacio
 python -m pip install -r requirements.txt
 ```
 
-També es pot baixar amb el botó «Code», «Download ZIP».
+You can also download it with the "Code", "Download ZIP" button.
 
-Comprovació:
-
-```
-python tfg_predict.py exemple.gjf
-```
-
-Ha de donar -11,840 i -6,746 kcal/mol, com a `exemple.out`. Vol dir que la
-instal·lació és correcta, no que aquests siguin els valors experimentals.
-
-En Linux o Mac, escriu `python3` en lloc de `python`.
-
-## Finestra
-
-Doble clic a `tfg_finestra.pyw`, o `python tfg_finestra.pyw`.
-
-1. Enganxa la geometria o obre un fitxer.
-2. Tria el dissolvent. Amb una entrada sencera (amb línies `#`), la llista mostra
-   el dissolvent del text. Si en tries un altre, s'escriu a totes les línies `#`.
-3. Prem «Calcular».
-
-## Línia d'ordres
+Check:
 
 ```
-python tfg_predict.py entrada.gjf --atoms
+python tfg_predict.py example.gjf
+```
+
+It should give -11.840 and -6.746 kcal/mol, as in `example.out`. This means the
+installation is correct, not that these are the experimental values.
+
+On Linux or Mac, type `python3` instead of `python`.
+
+## Window
+
+Double-click `tfg_window.pyw`, or run `python tfg_window.pyw`.
+
+1. Paste the geometry or open a file.
+2. Choose the solvent. With a full input (with `#` lines), the list shows the
+   solvent written in the text. Choosing another one writes it on every `#` line.
+3. Press "Calculate".
+
+## Command line
+
+```
+python tfg_predict.py input.gjf --atoms
 python tfg_predict.py --solvents
 ```
 
-La sortida surt en pantalla i en un fitxer `.out` al costat de l'entrada.
-`--atoms` afegeix la contribució de cada àtom.
+The output goes to the screen and to a `.out` file next to the input. `--atoms`
+adds the contribution of each atom.
 
-## Format d'entrada
+## Input format
 
-A l'estil de Gaussian, coordenades en Å:
+Gaussian style, coordinates in Å:
 
 ```
 # solvent=water
 
-nom de la molècula
+molecule name
 
 0 1
 C   0.000   0.000   0.000
@@ -77,29 +76,29 @@ C   0.000   0.000   0.000
 --Link1--
 ```
 
-`--Link1--` separa una molècula de la següent. També val
-`# SCRF=(SMD,Solvent=Water)`.
+`--Link1--` separates one molecule from the next. `# SCRF=(SMD,Solvent=Water)`
+works too.
 
-## Límits
+## Limits
 
-- Només molècules neutres.
-- El model no té en compte l'espín: amb radicals avisa que el resultat no és fiable.
-- Amb elements que no eren a l'entrenament també avisa.
-- L'aigua és on l'error és més gran.
+- Neutral molecules only.
+- The model ignores spin: for radicals it warns that the result is not reliable.
+- It also warns about elements not seen in training.
+- Water has the largest error.
 
-## Fitxers
+## Files
 
-| Fitxer | Què és |
+| File | What it is |
 |---|---|
-| `tfg_predict.py` | El programa, per línia d'ordres |
-| `tfg_finestra.pyw` | La finestra |
-| `model_final.pkl` | El model entrenat: xarxa, escalat i dissolvents |
-| `exemple.gjf`, `exemple.out` | Entrada d'exemple i la sortida esperada |
-| `udg_logo.png`, `udg_logo_72.png` | Els logos de la finestra |
+| `tfg_predict.py` | The program, command line |
+| `tfg_window.pyw` | The window |
+| `model_final.pkl` | The trained model: network, scaling and solvents |
+| `example.gjf`, `example.out` | Example input and expected output |
+| `udg_logo.png`, `udg_logo_72.png` | The window logos |
 
-`model_final.pkl` és un pickle, que pot executar codi en obrir-se. Fes servir
-només el d'aquest repositori.
+`model_final.pkl` is a pickle, which can run code when opened. Only use the one
+from this repository.
 
-## Referència
+## Reference
 
 E. Kocer, J. K. Mason, H. Erturk, *J. Chem. Phys.* **150**, 154102 (2019).
