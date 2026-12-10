@@ -3,8 +3,6 @@
 Aplicatiu que prediu l'energia lliure de solvatació (ΔG) d'una molècula neutra en
 un dissolvent, amb una xarxa neuronal atomista ja entrenada. No entrena res.
 
-Treball de Fi de Grau d'Enric Paniagua, Universitat de Girona.
-Tutor: Sergei Vyboishchikov.
 
 ## Com funciona
 
