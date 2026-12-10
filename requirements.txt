@@ -1,0 +1,4 @@
+torch
+numpy
+scipy>=1.15
+ase

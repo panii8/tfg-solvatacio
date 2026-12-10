@@ -1,0 +1,4 @@
+ΔG de solvatació predita
+   #  molècula                       dissolvent               àtoms      kcal/mol        kJ/mol            eV       hartree
+   1  thiourea                       water                        8       -11.840       -49.538      -0.51343     -0.018868
+   2  tripropylamine                 toluene                     31        -6.746       -28.224      -0.29252     -0.010750
