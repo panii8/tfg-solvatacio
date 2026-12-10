@@ -26,8 +26,8 @@ Cal Python 3.10 o més nou. En Windows, en instal·lar-lo marca
 «Add python.exe to PATH».
 
 ```
-git clone <adreça d'aquest repositori>
-cd <carpeta del repositori>
+git clone https://github.com/panii8/tfg-solvatacio.git
+cd tfg-solvatacio
 python -m pip install -r requirements.txt
 ```
 
