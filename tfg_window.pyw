@@ -142,7 +142,7 @@ def TextArea(parent, height):
 if sys.platform == 'win32':
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('udg.tfg.solvation')
 window = tk.Tk()
-window.title("Solvation energy")
+window.title("SolvAtom")
 main = ttk.Frame(window, padding=10)
 main.pack(fill='both', expand=True)
 # images must be kept in a variable, or tkinter deletes them
@@ -155,7 +155,7 @@ header.pack(anchor='w', pady=(0, 10))
 ttk.Label(header, image=Logo).pack(side='left')
 titles = ttk.Frame(header)
 titles.pack(side='left', padx=12)
-ttk.Label(titles, text="Solvation energy", font=('Segoe UI', 16, 'bold')).pack(anchor='w')
+ttk.Label(titles, text="SolvAtom", font=('Segoe UI', 16, 'bold')).pack(anchor='w')
 
 ttk.Label(main, text="Geometry: paste the 'symbol x y z' lines, or open a file").pack(anchor='w')
 GeometryFrame, GeometryBox = TextArea(main, 8)

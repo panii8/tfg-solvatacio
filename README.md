@@ -1,13 +1,13 @@
-# Solvation energy
+# SolvAtom
 
-Application that predicts the solvation free energy (ΔG) of a neutral molecule in
+Application that predicts the solvation free energy (Δ*G*<sub>solv</sub>) of a neutral molecule in
 a solvent, using an already trained atomistic neural network. It trains nothing.
 
 ## How it works
 
 Each atom is described by numbers that do not change when the molecule is rotated
 or moved (the Kocer, Mason and Erturk descriptor) plus the solvent data. The
-network gives one contribution per atom, and their sum is the solvation ΔG.
+network gives one contribution per atom, and their sum is Δ*G*<sub>solv</sub>.
 
 | | |
 |---|---|
@@ -99,6 +99,8 @@ works too.
 `model_final.pkl` is a pickle, which can run code when opened. Only use the one
 from this repository.
 
-## Reference
+## References
+
+E. Paniagua, *Bachelor's thesis* (supervisor: S. F. Vyboishchikov), Universitat de Girona, 2026.
 
 E. Kocer, J. K. Mason, H. Erturk, *J. Chem. Phys.* **150**, 154102 (2019).
